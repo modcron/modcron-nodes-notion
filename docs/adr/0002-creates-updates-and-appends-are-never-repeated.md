@@ -1,0 +1,18 @@
+# 0002 A create, an update, an append or an archive is never repeated once it may have reached Notion
+**Status:** Accepted (9 Dec 2026)
+
+**Context:** Notion has no idempotency key. A create whose answer is lost (a timeout, a dropped connection, a 5xx from a
+gateway) may or may not have been made, and a repeat would make the page twice or append the blocks twice. Appends go 100
+blocks to a request.
+
+**Decision:** Creates are POSTs and updates, appends and archives are PATCHes through the kit's `KitHttp`, which never
+sends them again once they may have reached the service; only a 429 (Notion did nothing) is waited out as Retry-After
+says and tried again. Blocks go 100 to a request, one after the other; when a later request fails the error says how many
+blocks were appended, which request failed, whether it may or may not have been carried out, and how many were not tried.
+A create with more than 100 blocks makes the page with the first 100 and then appends the rest, and a failure says the page
+was made. Querying a database and searching are POSTs that only read: the node asks again after a lost answer or a 5xx
+(three tries), which the kit does not do for a POST. Rejected: retrying creates (duplicates cannot be taken back
+quietly); a key of our own in a property (it needs a property in every database).
+
+**Consequences:** A lost answer is an error, not a duplicate. A flow that must make sure retries on its own terms, from the
+error output, after looking at the page. A query's own retry is the plugin's, not the kit's.
