@@ -5,7 +5,7 @@
   <groupId>com.modcron</groupId>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-notion</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>Modcron Notion nodes</name>
   <description>Notion nodes for Modcron: Notion In (new and edited pages of a database) and Notion (query a database, get, create and update a page, append blocks, search).</description>
   <url>https://github.com/modcron/modcron-nodes-notion</url>
