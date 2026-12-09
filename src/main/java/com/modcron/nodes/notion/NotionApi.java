@@ -35,12 +35,9 @@ final class NotionApi implements AutoCloseable {
   /** The most results Notion gives a page, and the most blocks one append takes. */
   static final int PAGE = 100;
 
-  /** The tries of a read made with a POST. */
-  static final int READ_TRIES = 3;
-
   private final KitHttp http;
   private final NotionAccount settings; // what it was made from
-  private final Sleeper waits;
+  private final Sleeper waits; // the rate-limit Gate's wait (the kit has its own, for resends)
   private final Gate gate;
 
   private NotionApi(KitHttp http, NotionAccount settings, Sleeper waits, Gate gate) {
@@ -231,27 +228,13 @@ final class NotionApi implements AutoCloseable {
     }
   }
 
-  /** A read made with a POST: tried again after a lost answer or a 5xx, which change nothing. */
+  /**
+   * A read made with a POST (a query, a search): marked read-only, so the kit sends it again after a
+   * lost answer or a 502, 503 or 504, which change nothing, and an answer that cannot be read has
+   * plain words.
+   */
   private JsonNode read(String path, ObjectNode body) throws NodeError {
-    int tries = http.simulating() ? 1 : READ_TRIES;
-    for (int attempt = 1; ; attempt++) {
-      try {
-        return call(KitRequest.post(path).json(body));
-      } catch (CallFailed f) {
-        boolean lost =
-            f.kind() == CallFailed.Kind.NO_ANSWER
-                || f.kind() == CallFailed.Kind.UNAVAILABLE
-                || f.kind() == CallFailed.Kind.UNREACHABLE;
-        if (!lost || attempt >= tries) {
-          throw f;
-        }
-        try {
-          waits.sleep(Duration.ofSeconds(1L << (attempt - 1)));
-        } catch (InterruptedException stopped) {
-          throw new NodeError("Stopped while waiting to read from Notion again");
-        }
-      }
-    }
+    return call(KitRequest.post(path).json(body).readOnly());
   }
 
   /** A failure after a write was sent: it may or may not have been carried out (and is not repeated). */

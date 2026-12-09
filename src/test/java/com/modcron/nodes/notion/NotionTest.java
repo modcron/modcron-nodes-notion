@@ -546,8 +546,8 @@ class NotionTest {
   }
 
   @Test
-  void anOutageIsSaidInWordsAfterThreeTriesOfAQuery() {
-    for (int i = 0; i < 3; i++) {
+  void anOutageIsSaidInWordsAfterTheKitsFiveTriesOfAQuery() {
+    for (int i = 0; i < 5; i++) {
       notion.failNext(FakeNotion.Reply.error(503, "service_unavailable", "Service unavailable"));
     }
     try (NodeHarness h = Rig.node(notion, db()).start()) {
@@ -556,7 +556,7 @@ class NotionTest {
         Rounds.sleep(50);
         h.advance(Duration.ofSeconds(5));
       }
-      assertThat(queries()).hasSize(3);
+      assertThat(queries()).hasSize(5);
       assertThat(h.nextError().error().what()).contains("Notion answered 503 (service_unavailable): Notion is having trouble; this is not a problem with the request.");
     }
   }

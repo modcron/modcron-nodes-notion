@@ -10,8 +10,8 @@ sends them again once they may have reached the service; only a 429 (Notion did 
 says and tried again. Blocks go 100 to a request, one after the other; when a later request fails the error says how many
 blocks were appended, which request failed, whether it may or may not have been carried out, and how many were not tried.
 A create with more than 100 blocks makes the page with the first 100 and then appends the rest, and a failure says the page
-was made. Querying a database and searching are POSTs that only read: the node asks again after a lost answer or a 5xx
-(three tries), which the kit does not do for a POST. Rejected: retrying creates (duplicates cannot be taken back
+was made. Querying a database and searching are POSTs that only read: they are marked read-only, so the kit asks again after a
+lost answer or a 502, 503 or 504 (the kit's five tries), which it does not do for a POST by its method. Rejected: retrying creates (duplicates cannot be taken back
 quietly); a key of our own in a property (it needs a property in every database).
 
 **Consequences:** A lost answer is an error, not a duplicate. A flow that must make sure retries on its own terms, from the
