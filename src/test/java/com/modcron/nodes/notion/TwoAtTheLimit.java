@@ -5,6 +5,7 @@ import com.modcron.kit.testing.FakeService;
 import com.modcron.kit.testing.FakeService.Answer;
 import com.modcron.kit.testing.SmallServer;
 import com.modcron.node.Field;
+import com.modcron.node.MemoryEstimate;
 import com.modcron.node.Message;
 import com.modcron.node.NodeHost;
 import com.modcron.node.NodeType;
@@ -28,7 +29,7 @@ import tools.jackson.databind.JsonNode;
  *       them, a page of 100 at a time);
  *   <li>the Notion node querying at its limit (10,000 pages) the same database: more than a node
  *       holds, so it must be refused in words, not cut and not an exit;
- *   <li>the Notion node querying a database of 700 such pages (1.3 MB): within what it holds, so
+ *   <li>the Notion node querying a database of {@link #MEDIUM} such pages (about 0.7 MB of text, which {@link MemoryEstimate#jsonText} reserves 12 times over): within what it holds, so
  *       it must give them all.
  * </ul>
  *
@@ -37,9 +38,12 @@ import tools.jackson.databind.JsonNode;
  */
 public final class TwoAtTheLimit {
   static final int BIG = 10_000;
-  static final int MEDIUM = 700;
   static final Instant T0 = Instant.parse("2026-12-08T10:00:00Z");
   static final String FILLER = "x".repeat(1_600);
+  /** What a node reserves for the pages it gathers, besides another at its limit: about 0.7 MB of text at 12 times. */
+  static final long QUERY_RESERVE = 8_000_000;
+  /** The pages that fit: what {@link MemoryEstimate#jsonText} reserves for them stays within {@link #QUERY_RESERVE}. */
+  static final int MEDIUM = (int) (QUERY_RESERVE / MemoryEstimate.jsonText(1_960));
 
   private TwoAtTheLimit() {}
 
@@ -143,7 +147,9 @@ public final class TwoAtTheLimit {
             inOrder &= a.payload().path("properties").path("Name").asString().equals("r" + next++);
           } else if (a.payload().has("refused")) {
             bigSaid = "refused in words: " + a.payload().path("refused").asString();
-            bigOk = a.payload().path("refused").asString().startsWith("The result is over 3 MiB after ");
+            // refused in words by the node's own cap or, on this small server, first by the working memory (which names the node asking)
+            String why = a.payload().path("refused").asString();
+            bigOk = why.startsWith("The result is over 3 MiB after ") || why.contains("query-big") && why.contains("of working memory");
           } else if (a.payload().has("notion")) {
             int n = a.payload().path("notion").path("count").asInt();
             mediumSaid = n + " pages";

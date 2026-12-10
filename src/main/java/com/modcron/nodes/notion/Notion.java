@@ -6,6 +6,7 @@ import com.modcron.kit.Why;
 import com.modcron.node.DraftView;
 import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
+import com.modcron.node.MemoryEstimate;
 import com.modcron.node.MemoryLease;
 import com.modcron.node.Message;
 import com.modcron.node.NodeError;
@@ -525,7 +526,7 @@ public class Notion implements ProcessNode<Notion.Config> {
           results.add(kept);
         }
         chars += pageChars;
-        lease.grow(pageChars * 3, GROW_WAIT); // waits for room (other nodes hold working memory too), up to this long
+        lease.grow(MemoryEstimate.jsonText(pageChars), GROW_WAIT); // waits for room (other nodes hold working memory too), up to this long
         cursor = page.path("has_more").asBoolean() ? page.path("next_cursor").asString(null) : null;
         if (results.size() >= most) {
           truncated |= cursor != null;
