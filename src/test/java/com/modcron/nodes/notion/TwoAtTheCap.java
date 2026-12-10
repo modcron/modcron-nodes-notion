@@ -25,12 +25,17 @@ import java.util.Map;
  */
 public final class TwoAtTheCap {
   /** Pages whose text is just under the node's result cap (about 1.95 KB of kept text each). */
-  static final int PAGES = (int) (Notion.RESULT_CHARS * 95 / 100 / 1_960);
+  static final int CAP_PAGES = (int) (Notion.RESULT_CHARS * 95 / 100 / 1_960);
+  /** Pages that one query can hold alone but two cannot at once: {@link MemoryEstimate#jsonText} reserves about 10 MB for them, of the 16 MiB share. */
+  static final int SHARE_PAGES = (int) (10_000_000 / MemoryEstimate.jsonText(1_960));
+  static int PAGES = CAP_PAGES;
   static final Instant T0 = TwoAtTheLimit.T0;
 
   private TwoAtTheCap() {}
 
   public static void main(String[] args) throws Exception {
+    boolean share = args.length > 0 && args[0].equals("share");
+    PAGES = share ? SHARE_PAGES : CAP_PAGES;
     System.out.println("Heap: " + (Runtime.getRuntime().maxMemory() >> 20) + " MB, pages per query: " + PAGES);
     boolean ok;
     String[] db = {"11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"};
@@ -73,7 +78,8 @@ public final class TwoAtTheCap {
           }
         }
         System.out.println("given " + given + ", refused " + refused);
-        ok = fine && given + refused == 2;
+        // the share holds one such query, not two: at least one is given whole, the other whole or refused in words
+        ok = fine && given + refused == 2 && (!share || given >= 1);
       }
     }
     System.exit(ok ? 0 : 1);

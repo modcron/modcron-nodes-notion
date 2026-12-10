@@ -8,6 +8,7 @@ import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
 import com.modcron.node.MemoryEstimate;
 import com.modcron.node.MemoryLease;
+import com.modcron.node.Overloaded;
 import com.modcron.node.Message;
 import com.modcron.node.NodeError;
 import com.modcron.node.NodeHost;
@@ -505,6 +506,32 @@ public class Notion implements ProcessNode<Notion.Config> {
     // The results are held in working memory while they are gathered: a lease grown by page.
     try (MemoryLease lease = host.memory().reserve(1024)) {
       while (true) {
+        if (!results.isEmpty()) {
+          // Pages are already held: never wait for room to read more (two queries each holding pages and waiting for
+          // the other's would stall for the whole time limit). Room for the next page is found at once, or fewer
+          // are asked for, or the query is refused in words saying how much it holds.
+          long perResult = Math.max(1, chars / results.size());
+          while (true) {
+            long pageBytes = perResult * size[0];
+            try (MemoryLease room = host.memory().reserve(MemoryEstimate.bytes(pageBytes) + MemoryEstimate.jsonText(pageBytes))) {
+              break; // given back at once: the read takes it, as the kit's reading of the page reserves
+            } catch (Overloaded busy) {
+              if (size[0] > 1) {
+                size[0] = Math.max(1, size[0] / 2);
+                continue;
+              }
+              throw new NodeError(
+                  "The query holds "
+                      + Support.count(results.size(), "result")
+                      + " ("
+                      + Support.mib(chars)
+                      + " of text) and the server has no working memory for the next page now ("
+                      + busy.getMessage()
+                      + "). Ask for fewer (Most results) or narrow the filter, or query again when other nodes have finished",
+                  busy);
+            }
+          }
+        }
         JsonNode page = fetch.page(cursor, size);
         long pageChars = 0;
         for (JsonNode r : page.path("results")) {
@@ -526,7 +553,7 @@ public class Notion implements ProcessNode<Notion.Config> {
           results.add(kept);
         }
         chars += pageChars;
-        lease.grow(MemoryEstimate.jsonText(pageChars), GROW_WAIT); // waits for room (other nodes hold working memory too), up to this long
+        lease.grow(MemoryEstimate.jsonText(pageChars)); // never waits while holding pages: refused in words if there is no room now
         cursor = page.path("has_more").asBoolean() ? page.path("next_cursor").asString(null) : null;
         if (results.size() >= most) {
           truncated |= cursor != null;
