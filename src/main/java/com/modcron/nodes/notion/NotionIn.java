@@ -234,7 +234,7 @@ public class NotionIn extends PollingTrigger<NotionIn.Config> {
     Instant top = null;
     for (int pages = 0; pages < 20; pages++) { // until the window below the newest edit is covered
       poll.checkNotStopped();
-      JsonNode body = a.queryPage(database, q, cursor, new int[] {NotionApi.PAGE});
+      JsonNode body = a.queryPage(database, q, cursor, new int[] {NotionApi.PAGE}, false);
       Instant last = null;
       for (JsonNode r : body.path("results")) {
         Instant t = Place.parse(r.path("last_edited_time"));
@@ -270,7 +270,7 @@ public class NotionIn extends PollingTrigger<NotionIn.Config> {
       poll.checkNotStopped();
       Place bound = new Place(place.scope(), lower, place.seen());
       ObjectNode q = query(bound, c.filter(), false);
-      JsonNode body = a.queryPage(database, q, cursor, pageSize);
+      JsonNode body = a.queryPage(database, q, cursor, pageSize, false);
       Instant last = null;
       for (JsonNode rec : body.path("results")) {
         Instant t = Place.parse(rec.path("last_edited_time"));

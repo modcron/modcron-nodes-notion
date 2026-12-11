@@ -464,7 +464,7 @@ public class Notion implements ProcessNode<Notion.Config> {
         body.set("sorts", sorts);
       }
     }
-    return gather(in, host, "pages", simple, (cursor, size) -> a.queryPage(database, body, cursor, size));
+    return gather(in, host, "pages", simple, (cursor, size, holding) -> a.queryPage(database, body, cursor, size, holding));
   }
 
   private Message search(Message in, NodeHost<Config> host, NotionApi a, boolean simple) throws Exception {
@@ -482,12 +482,12 @@ public class Notion implements ProcessNode<Notion.Config> {
     if (!order.equals(RELEVANCE)) {
       body.putObject("sort").put("direction", order.equals(NEWEST) ? "descending" : "ascending").put("timestamp", "last_edited_time");
     }
-    return gather(in, host, "results", simple, (cursor, size) -> a.searchPage(body, cursor, size));
+    return gather(in, host, "results", simple, (cursor, size, holding) -> a.searchPage(body, cursor, size, holding));
   }
 
-  /** Fetches one page of a list: from the cursor, with this page size. */
+  /** Fetches one page of a list: from the cursor, with this page size; {@code holding}: pages are already held. */
   private interface Fetch {
-    JsonNode page(String cursor, int[] size) throws NodeError;
+    JsonNode page(String cursor, int[] size, boolean holding) throws NodeError;
   }
 
   /** Follows Notion's pages up to the limit and writes {name: [...], count, truncated}. */
@@ -506,33 +506,25 @@ public class Notion implements ProcessNode<Notion.Config> {
     // The results are held in working memory while they are gathered: a lease grown by page.
     try (MemoryLease lease = host.memory().reserve(1024)) {
       while (true) {
-        if (!results.isEmpty()) {
-          // Pages are already held: never wait for room to read more (two queries each holding pages and waiting for
-          // the other's would stall for the whole time limit). Room for the next page is found at once, or fewer
-          // are asked for, or the query is refused in words saying how much it holds.
-          long perResult = Math.max(1, chars / results.size());
-          while (true) {
-            long pageBytes = perResult * size[0];
-            try (MemoryLease room = host.memory().reserve(MemoryEstimate.bytes(pageBytes) + MemoryEstimate.jsonText(pageBytes))) {
-              break; // given back at once: the read takes it, as the kit's reading of the page reserves
-            } catch (Overloaded busy) {
-              if (size[0] > 1) {
-                size[0] = Math.max(1, size[0] / 2);
-                continue;
-              }
-              throw new NodeError(
-                  "The query holds "
-                      + Support.count(results.size(), "result")
-                      + " ("
-                      + Support.mib(chars)
-                      + " of text) and the server has no working memory for the next page now ("
-                      + busy.getMessage()
-                      + "). Ask for fewer (Most results) or narrow the filter, or query again when other nodes have finished",
-                  busy);
-            }
+        JsonNode page;
+        try {
+          page = fetch.page(cursor, size, !results.isEmpty());
+        } catch (Overloaded busy) {
+          if (results.isEmpty()) {
+            throw busy;
           }
+          // Pages are held and the server has no working memory for even one more: refused in words saying how
+          // much is held (the read never waits while holding pages).
+          throw new NodeError(
+              "The query holds "
+                  + Support.count(results.size(), "result")
+                  + " ("
+                  + Support.mib(chars)
+                  + " of text) and the server has no working memory for the next page now ("
+                  + busy.getMessage()
+                  + "). Ask for fewer (Most results) or narrow the filter, or query again when other nodes have finished",
+              busy);
         }
-        JsonNode page = fetch.page(cursor, size);
         long pageChars = 0;
         for (JsonNode r : page.path("results")) {
           if (results.size() >= most) {

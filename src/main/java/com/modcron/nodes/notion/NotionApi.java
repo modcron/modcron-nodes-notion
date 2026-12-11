@@ -194,16 +194,18 @@ final class NotionApi implements AutoCloseable {
    *
    * @param body the filter and sorts, without the page size and the cursor
    */
-  JsonNode queryPage(String database, ObjectNode body, String cursor, int[] size) throws NodeError {
-    return paged("/v1/databases/" + database + "/query", body, cursor, size);
+  JsonNode queryPage(String database, ObjectNode body, String cursor, int[] size, boolean holding)
+      throws NodeError {
+    return paged("/v1/databases/" + database + "/query", body, cursor, size, holding);
   }
 
   /** One page of a search, as {@link #queryPage}. */
-  JsonNode searchPage(ObjectNode body, String cursor, int[] size) throws NodeError {
-    return paged("/v1/search", body, cursor, size);
+  JsonNode searchPage(ObjectNode body, String cursor, int[] size, boolean holding) throws NodeError {
+    return paged("/v1/search", body, cursor, size, holding);
   }
 
-  private JsonNode paged(String path, ObjectNode body, String cursor, int[] size) throws NodeError {
+  private JsonNode paged(String path, ObjectNode body, String cursor, int[] size, boolean holding)
+      throws NodeError {
     while (true) {
       ObjectNode b = body.deepCopy();
       b.put("page_size", size[0]);
@@ -211,7 +213,7 @@ final class NotionApi implements AutoCloseable {
         b.put("start_cursor", cursor);
       }
       try {
-        return read(path, b);
+        return read(path, b, holding);
       } catch (CallFailed f) {
         if (f.kind() != CallFailed.Kind.TOO_LARGE) {
           throw f;
@@ -224,6 +226,14 @@ final class NotionApi implements AutoCloseable {
               f);
         }
         size[0] = Math.max(1, size[0] / 2);
+      } catch (com.modcron.node.Overloaded busy) {
+        // No working memory for a page this size now (only a read made while holding pages is refused at
+        // once: two queries each holding pages and waiting for the other's would stall for the whole time
+        // limit): ask for half as many.
+        if (size[0] <= 1 || !holding) {
+          throw busy;
+        }
+        size[0] = Math.max(1, size[0] / 2);
       }
     }
   }
@@ -231,10 +241,15 @@ final class NotionApi implements AutoCloseable {
   /**
    * A read made with a POST (a query, a search): marked read-only, so the kit sends it again after a
    * lost answer or a 502, 503 or 504, which change nothing, and an answer that cannot be read has
-   * plain words.
+   * plain words. Made while the caller holds the pages it has gathered ({@code holding}), it never
+   * waits for working memory ({@link KitRequest#holding()}).
    */
-  private JsonNode read(String path, ObjectNode body) throws NodeError {
-    return call(KitRequest.post(path).json(body).readOnly());
+  private JsonNode read(String path, ObjectNode body, boolean holding) throws NodeError {
+    KitRequest request = KitRequest.post(path).json(body).readOnly();
+    if (holding) {
+      request.holding();
+    }
+    return call(request);
   }
 
   /** A failure after a write was sent: it may or may not have been carried out (and is not repeated). */
