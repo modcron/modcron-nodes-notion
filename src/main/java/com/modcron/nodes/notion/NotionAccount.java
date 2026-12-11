@@ -26,7 +26,7 @@ public record NotionAccount(
             required = true,
             help =
                 "The integration's internal token (it starts with ntn_ or secret_). Make an integration at"
-                    + " notion.so/profile/integrations and copy its token. Kept in the secrets store; never"
+                    + " notion.so/profile/integrations and copy its token. Kept in the server's encrypted secrets file; never"
                     + " shown again, never written to a log line, an error or a Modcron message. A new token"
                     + " is used from the next poll or Modcron message on, with no reset.")
         String token,

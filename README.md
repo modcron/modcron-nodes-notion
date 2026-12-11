@@ -22,7 +22,7 @@ Make an **internal integration** at [notion.so/profile/integrations](https://www
 
 | Field | Meaning |
 |---|---|
-| Integration token | `ntn_…` or `secret_…`. A secret field: kept in the secrets store, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or Modcron message on, with no reset. |
+| Integration token | `ntn_…` or `secret_…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or Modcron message on, with no reset. |
 | API server | `https://api.notion.com` unless something stands in front of it |
 | API version | the `Notion-Version` the calls ask for, `2022-06-28` |
 
