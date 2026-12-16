@@ -122,7 +122,7 @@ public final class TwoAtTheLimit {
       fake.on("POST", "/v1/databases/" + big + "/query", s -> page(s, BIG));
       fake.on("POST", "/v1/databases/" + medium + "/query", s -> page(s, MEDIUM));
       try (SmallServer server = SmallServer.start(NotionIn.class, Notion.class, NotionAccount.class, Once.class, Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("acct", new NotionAccount(FakeNotion.TOKEN, fake.base(), null));
         server.node("in", "notion-in", Map.of("account", "acct", "database", big, "start", "every page first")).toSink("in", "out");
         for (String t : List.of("big", "medium")) {

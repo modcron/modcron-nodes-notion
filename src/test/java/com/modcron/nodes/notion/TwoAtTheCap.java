@@ -45,7 +45,7 @@ public final class TwoAtTheCap {
         fake.on("POST", "/v1/databases/" + d + "/query", s -> TwoAtTheLimit.page(s, PAGES));
       }
       try (SmallServer server = SmallServer.start(Notion.class, NotionAccount.class, TwoAtTheLimit.Once.class, TwoAtTheLimit.Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("acct", new NotionAccount(FakeNotion.TOKEN, fake.base(), null));
         for (int i = 0; i < 2; i++) {
           String t = "q" + i;

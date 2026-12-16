@@ -91,7 +91,7 @@ public final class AppendsAtTheLimit {
       fake.on("GET", "/v1/users/me", s -> Answer.json("{\"object\":\"user\",\"id\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Test integration\"}"));
       fake.on("PATCH", "/v1/blocks/" + PAGE + "/children", AppendsAtTheLimit::echo);
       try (SmallServer server = SmallServer.start(Notion.class, NotionAccount.class, Once.class, Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("acct", new NotionAccount(FakeNotion.TOKEN, fake.base(), null));
         for (int k = 0; k < ROUNDS; k++) {
           server.node("once-" + k, "notion-appends-once", Map.of());
