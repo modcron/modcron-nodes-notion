@@ -220,7 +220,7 @@ public class Notion implements ProcessNode<Notion.Config> {
                   "The most pages (or results) to give, 1 to 10,000 (Notion gives 100 a page and the node"
                       + " follows the pages). If Notion has more than that, the result says truncated: true"
                       + " (only then; a whole result says false). They are held in the server's working"
-                      + " memory: a result over about 3 MiB is refused in words (ask for fewer, or narrow"
+                      + " memory: a result over about 3 MB is refused in words (ask for fewer, or narrow"
                       + " the filter), never cut.")
           Integer maxResults,
       @Field(
@@ -231,14 +231,14 @@ public class Notion implements ProcessNode<Notion.Config> {
               help = Help.VALUES)
           String values,
       @Field(
-              label = "Largest input (MiB)",
+              label = "Largest input (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "4",
               showWhen = "operation=" + CREATE + "|" + APPEND,
               help =
-                  "The most the blocks of one Modcron message may come to, in MiB (1 to 64). More is refused in"
+                  "The most the blocks of one Modcron message may come to, in MB (1 to 64). More is refused in"
                       + " words before anything is sent. The node holds working memory for about twice this while"
-                      + " it sends, so a server with little memory (16 MiB on a 128 MB heap) should keep it low;"
+                      + " it sends, so a server with little memory (16 MB on a 128 MB heap) should keep it low;"
                       + " the check of the node warns when this is more than the server can hold.")
           Integer largestInput,
       @Field(
@@ -348,7 +348,7 @@ public class Notion implements ProcessNode<Notion.Config> {
       problems.add(Problem.error("maxResults", "From 1 to " + String.format("%,d", MOST_RESULTS) + "."));
     }
     if (c.largestInput() != null && (c.largestInput() < 1 || c.largestInput() > 64)) {
-      problems.add(Problem.error("largestInput", "From 1 to 64 MiB."));
+      problems.add(Problem.error("largestInput", "From 1 to 64 MB."));
     } else if (draft != null && draft.workingMemory() > 0 && largest(c) * 2 > draft.workingMemory()
         && (CREATE.equals(c.operation()) || APPEND.equals(c.operation()))) {
       problems.add(
@@ -382,7 +382,7 @@ public class Notion implements ProcessNode<Notion.Config> {
       if (n > largest(c)) {
         throw new NodeError(
             "The blocks come to more than Largest input (" + Support.mib(largest(c)) + "): nothing was sent. Send them in smaller"
-                + " messages, or raise Largest input (up to 64 MiB, if the server has the memory)");
+                + " messages, or raise Largest input (up to 64 MB, if the server has the memory)");
       }
     }
     return n;

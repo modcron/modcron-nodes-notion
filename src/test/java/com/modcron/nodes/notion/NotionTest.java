@@ -165,7 +165,7 @@ class NotionTest {
     try (NodeHarness h = Rig.node(notion, db("maxResults", 1000)).start()) {
       h.send("{}");
       String what = h.nextError().error().what();
-      assertThat(what).startsWith("The result is over 3 MiB after ").contains("ask for fewer (Most results) or narrow the filter");
+      assertThat(what).startsWith("The result is over 3 MB after ").contains("ask for fewer (Most results) or narrow the filter");
     }
   }
 
@@ -631,7 +631,7 @@ class NotionTest {
         body.append(i > 0 ? "," : "").append("\"").append("q".repeat(50_000)).append("\"");
       }
       h.send("{\"id\":\"" + p.id + "\",\"blocks\":" + body + "]}");
-      assertThat(h.nextError().error().what()).startsWith("The blocks come to more than Largest input (1 MiB): nothing was sent");
+      assertThat(h.nextError().error().what()).startsWith("The blocks come to more than Largest input (1 MB): nothing was sent");
       assertThat(notion.requests("PATCH")).isEmpty();
     }
   }

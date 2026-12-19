@@ -46,8 +46,8 @@ class WordsTest {
 
   @Test
   void aSentWritesWordsNeverAdviseTryingAgain() {
-    assertThat(NotionApi.noAdvice("a asked for 1 MiB of working memory; 2 MiB is held by b. Try again when they finish, or give the server more memory."))
-        .isEqualTo("a asked for 1 MiB of working memory; 2 MiB is held by b.");
+    assertThat(NotionApi.noAdvice("a asked for 1 MB of working memory; 2 MB is held by b. Try again when they finish, or give the server more memory."))
+        .isEqualTo("a asked for 1 MB of working memory; 2 MB is held by b.");
     assertThat(NotionApi.noAdvice("plain")).isEqualTo("plain");
   }
 }

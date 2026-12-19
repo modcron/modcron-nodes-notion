@@ -149,7 +149,7 @@ public final class TwoAtTheLimit {
             bigSaid = "refused in words: " + a.payload().path("refused").asString();
             // refused in words by the node's own cap or, on this small server, first by the working memory (which names the node asking)
             String why = a.payload().path("refused").asString();
-            bigOk = why.startsWith("The result is over 3 MiB after ") || why.contains("query-big") && why.contains("of working memory");
+            bigOk = why.startsWith("The result is over 3 MB after ") || why.contains("query-big") && why.contains("of working memory");
           } else if (a.payload().has("notion")) {
             int n = a.payload().path("notion").path("count").asInt();
             mediumSaid = n + " pages";

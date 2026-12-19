@@ -141,7 +141,7 @@ class CatalogueTest {
       @Override public boolean reachableDownstream(String t) { return true; }
       @Override public boolean reachableUpstream(String t) { return true; }
     };
-    assertThat(new Notion().validate(c, small)).anyMatch(p -> p.field().equals("largestInput") && p.message().contains("16 MiB of working memory") );
+    assertThat(new Notion().validate(c, small)).anyMatch(p -> p.field().equals("largestInput") && p.message().contains("16 MB of working memory") );
     assertThat(new Notion().validate(Configs.build(Notion.Config.class, Map.of("account", "a", "operation", "append blocks")), small)).isEmpty();
   }
 
@@ -151,6 +151,28 @@ class CatalogueTest {
       java.nio.file.Path file = java.nio.file.Path.of("target", "classes", f); // what the jar is made from
       assertThat(file).as(f).exists();
       assertThat(java.nio.file.Files.readString(file)).as(f).contains(f.endsWith("LICENSE") ? "Apache License" : "Modcron plugin kit");
+    }
+  }
+
+  @Test
+  void sizesAreSaidInMbAndKbNeverMibOrKib() {
+    for (NodeTypeInfo t : load()) {
+      org.assertj.core.api.Assertions.assertThat(String.valueOf(t.description()))
+          .as(t.id())
+          .doesNotContainPattern("[KMG]iB");
+      unitsOf(t.id(), t.fields());
+    }
+  }
+
+  private static void unitsOf(String where, java.util.List<com.modcron.engine.FieldInfo> fields) {
+    if (fields == null) {
+      return;
+    }
+    for (var f : fields) {
+      org.assertj.core.api.Assertions.assertThat(f.label() + " / " + f.help())
+          .as(where + "." + f.name())
+          .doesNotContainPattern("[KMG]iB");
+      unitsOf(where + "." + f.name(), f.fields());
     }
   }
 }
