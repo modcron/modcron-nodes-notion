@@ -220,9 +220,8 @@ final class NotionApi implements AutoCloseable {
         }
         if (size[0] <= 1) {
           throw new NodeError(
-              "A single page is larger than the answer cap ("
-                  + Support.mib(KitHttp.DEFAULT_ANSWER_CAP)
-                  + "): ask for fewer properties by a narrower database",
+              "A single page cannot be read now: it needs more working memory than the server can give."
+                  + " Use a database with fewer or shorter properties, or try again later",
               f);
         }
         size[0] = Math.max(1, size[0] / 2);
