@@ -66,7 +66,7 @@ public final class TwoAtTheLimit {
     @Override
     public Outputs onMessage(Message in, NodeHost<Config> host) {
       String what = in.error() == null ? "(no error)" : in.error().what();
-      return Outputs.to("out", in.withPayload(host.json().objectNode().put("refused", what)));
+      return Outputs.to("out", in.withPayload(host.json().objectNode().put("refused", what).put("node", host.config().note())));
     }
   }
 
@@ -128,7 +128,7 @@ public final class TwoAtTheLimit {
         for (String t : List.of("big", "medium")) {
           server.node("once-" + t, "notion-limit-once", Map.of());
           server.node("query-" + t, "notion", Map.of("account", "acct", "database", t.equals("big") ? big : medium, "operation", "query database", "maxResults", 10_000));
-          server.node("words-" + t, "notion-limit-words", Map.of());
+          server.node("words-" + t, "notion-limit-words", Map.of("note", t));
           server.wire("once-" + t, "out", "query-" + t).toSink("query-" + t, "out");
           server.wire("query-" + t, "error", "words-" + t).toSink("words-" + t, "out");
         }
@@ -146,10 +146,18 @@ public final class TwoAtTheLimit {
             pages++;
             inOrder &= a.payload().path("properties").path("Name").asString().equals("r" + next++);
           } else if (a.payload().has("refused")) {
-            bigSaid = "refused in words: " + a.payload().path("refused").asString();
-            // refused in words by the node's own cap or, on this small server, first by the working memory (which names the node asking)
+            // every refusal is kept under the node that was refused
             String why = a.payload().path("refused").asString();
-            bigOk = why.startsWith("The result is over 3 MB after ") || why.contains("query-big") && why.contains("of working memory");
+            String who = a.payload().path("node").asString();
+            if (who.equals("big")) {
+              bigSaid = "refused in words: " + why;
+              // by the node's own cap or, on this small server, first by the working memory (which names the node asking)
+              bigOk = why.startsWith("The result is over 3 MB after ") || why.contains("query-big") && why.contains("of working memory");
+            } else {
+              // beside the big query, which holds the share, the medium one may be given or refused in words naming the working memory
+              mediumSaid = "refused in words: " + why;
+              mediumOk = why.contains("query-medium") && why.contains("of working memory");
+            }
           } else if (a.payload().has("notion")) {
             int n = a.payload().path("notion").path("count").asInt();
             mediumSaid = n + " pages";

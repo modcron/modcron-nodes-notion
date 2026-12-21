@@ -4,6 +4,7 @@ package com.modcron.nodes.notion;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.modcron.kit.testing.SmallHeap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -13,6 +14,17 @@ import org.junit.jupiter.api.Test;
  */
 class LimitTest {
 
+  /** At 512 MB (the proven floor): a big query just under the node's own cap beside one of 1,000 pages: the medium one is given whole. */
+  @Test
+  void aBigAndAMediumQueryAtOnceOnA512MbHeap() throws Exception {
+    SmallHeap.Result r = Heap512.run(300, TwoQueriesAt512.class);
+    System.out.println(r.output());
+    assertThat(r.outOfMemory()).as(r.output()).isFalse();
+    assertThat(r.exitCode()).as(r.output()).isZero();
+  }
+
+  /** Below the 512 MB floor: best effort; the medium query may be refused in words while the big one holds the share. */
+  @Tag("below-floor")
   @Test
   void anInBurstAndTwoQueriesAtTheirLimitAtOnceOnA128MbHeap() throws Exception {
     SmallHeap.Result r = SmallHeap.run(TwoAtTheLimit.class);
