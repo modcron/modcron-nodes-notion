@@ -265,7 +265,6 @@ final class Props {
    * made into its property's form by the property's type.
    *
    * @param types the type of each property of the database, or null when every value is in Notion's form
-   * @param simple whether simple values are allowed (a node set to give Notion's own form still reads them)
    */
   static ObjectNode toNotion(JsonNode given, Map<String, String> types, String where) throws NodeError {
     ObjectNode out = Support.F.objectNode();
