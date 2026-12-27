@@ -519,10 +519,10 @@ final class FakeNotion implements AutoCloseable {
     } catch (IllegalArgumentException e) {
       return Reply.error(400, "validation_error", e.getMessage());
     }
-    return Reply.json(200, paged(hit, body, size, false));
+    return Reply.json(200, paged(hit, body, size));
   }
 
-  private ObjectNode paged(List<Pg> hit, JsonNode body, int size, boolean mixed) {
+  private ObjectNode paged(List<Pg> hit, JsonNode body, int size) {
     int from = 0;
     if (body.has("start_cursor")) {
       from = Integer.parseInt(body.path("start_cursor").asString().substring(4));
