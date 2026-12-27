@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /** The kit's poller matrix against Notion In: outage, refused sign-in, stuck, disabled, upgrade. */
@@ -38,6 +39,13 @@ class PollerMatrixTest {
       a = a.header(h.getKey(), h.getValue());
     }
     return a;
+  }
+
+  @AfterEach
+  void noTurnsLeftAhead() {
+    // the matrix's waits never wait, yet each call still moves the shared gate's next turn on: left
+    // as it is, a later class's node in this JVM would really wait out those turns
+    Gate.reset();
   }
 
   @Test
