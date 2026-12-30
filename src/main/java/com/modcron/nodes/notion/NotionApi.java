@@ -115,7 +115,7 @@ final class NotionApi implements AutoCloseable {
     if (token.chars().anyMatch(c -> c <= ' ' || c == 127)) {
       // never the token itself, nor a part of it
       throw new Unusable(
-          "Paste the token alone: the token of service '"
+          "Paste the token alone: the token of the service '"
               + service
               + "' has a space or a control character in it");
     }
