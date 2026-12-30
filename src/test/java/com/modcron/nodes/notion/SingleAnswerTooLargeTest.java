@@ -22,21 +22,9 @@ class SingleAnswerTooLargeTest {
   }
 
   @Test
-  void aSinglePageTooLargeToReadIsSaidWithoutAnAnswerCapFigure() throws Exception {
+  void anAnswerOverTenMegabytesIsRefusedInWords() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    // an answer that says it is 3 GB long: more than a client reads, so the read is refused before any body
-    server.createContext("/", x -> {
-      x.getResponseHeaders().add("Content-Type", "application/json");
-      x.sendResponseHeaders(200, 3_000_000_000L);
-      try {
-        x.getResponseBody().write('{');
-        x.getResponseBody().flush();
-        Thread.sleep(50);
-      } catch (Exception e) {
-        // the client gave up
-      }
-      x.close();
-    });
+    server.createContext("/", x -> elevenMegabytes(x, "{\"object\":\"list\",\"has_more\":false,\"results\":[{\"object\":\"page\",\"id\":\"22222222-2222-4222-8222-222222222222\",\"created_time\":\"2026-01-01T00:00:00.000Z\",\"last_edited_time\":\"2026-01-01T00:00:00.000Z\",\"properties\":{},\"url\":\"", "\"}]}"));
     server.start();
     try {
       var account = new NotionAccount(FakeNotion.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort(), null);
@@ -48,10 +36,8 @@ class SingleAnswerTooLargeTest {
         h.send("{}");
         String what = h.nextError().error().what();
         assertThat(what)
-            .contains("A single page cannot be read now: it needs more working memory than the server can give")
-            .contains("Use a database with fewer or shorter properties, or try again later")
-            .doesNotContain("answer cap")
-            .doesNotContainPattern("\\(\\d+(\\.\\d+)? ?[MK]i?B\\)");
+            .contains("A single page cannot be read. The answer from Notion is larger than 10 MB")
+            .contains("Use a database with fewer or shorter properties");
       }
     } finally {
       server.stop(0);
@@ -68,26 +54,32 @@ class SingleAnswerTooLargeTest {
       x.getResponseBody().write(me);
       x.close();
     });
-    server.createContext("/", x -> {
-      x.getResponseHeaders().add("Content-Type", "application/json");
-      x.sendResponseHeaders(200, 3_000_000_000L);
-      try {
-        x.getResponseBody().write('{');
-        x.getResponseBody().flush();
-        Thread.sleep(50);
-      } catch (Exception e) {
-        // the client gave up
-      }
-      x.close();
-    });
+    server.createContext("/", x -> elevenMegabytes(x, "{\"object\":\"list\",\"has_more\":false,\"results\":[{\"object\":\"page\",\"id\":\"22222222-2222-4222-8222-222222222222\",\"created_time\":\"2026-01-01T00:00:00.000Z\",\"last_edited_time\":\"2026-01-01T00:00:00.000Z\",\"properties\":{},\"url\":\"", "\"}]}"));
     server.start();
     try {
       var account = new NotionAccount(FakeNotion.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort(), null);
       try (NodeHarness h = Rounds.started(NodeHarness.of(NotionIn.class).config(Map.of("account", "acct", "database", FakeNotion.DB)).service("acct", account))) {
-        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("A single page cannot be read now");
+        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("A single page cannot be read");
       }
     } finally {
       server.stop(0);
+    }
+  }
+
+  /** A well-formed answer of 11 MB whose length is not said, so only counting it can refuse it. */
+  private static void elevenMegabytes(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
+    x.getResponseHeaders().add("Content-Type", "application/json");
+    x.sendResponseHeaders(200, 0);
+    try (var out = x.getResponseBody()) {
+      out.write(head.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      byte[] text = new byte[1 << 20];
+      java.util.Arrays.fill(text, (byte) 'x');
+      for (int i = 0; i < 11; i++) {
+        out.write(text);
+      }
+      out.write(tail.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    } catch (java.io.IOException gone) {
+      // the client stopped reading
     }
   }
 }
