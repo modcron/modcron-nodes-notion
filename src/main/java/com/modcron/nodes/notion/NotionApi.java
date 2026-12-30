@@ -68,11 +68,11 @@ final class NotionApi implements AutoCloseable {
    */
   static NotionAccount settings(NodeHost<?> host, String service) throws NodeError {
     if (service == null || service.isBlank()) {
-      throw new NodeError("Choose a Notion integration service");
+      throw new Unusable("Choose a Notion integration service");
     }
     NotionAccount a = host.service(service, NotionAccount.class);
     if (a == null) {
-      throw new NodeError("There is no Notion integration service named '" + service + "'");
+      throw new Unusable("There is no Notion integration service named '" + service + "'");
     }
     return a;
   }
@@ -104,11 +104,11 @@ final class NotionApi implements AutoCloseable {
       throws NodeError {
     String token = a.token() == null ? "" : a.token().strip();
     if (token.isEmpty()) {
-      throw new NodeError("The Notion integration service '" + service + "' has no integration token");
+      throw new Unusable("The Notion integration service '" + service + "' has no integration token");
     }
     if (token.chars().anyMatch(c -> c <= ' ' || c == 127)) {
       // never the token itself, nor a part of it
-      throw new NodeError(
+      throw new Unusable(
           "The integration token of the Notion integration service '"
               + service
               + "' has a space or a control character in it: paste the token alone");
@@ -117,7 +117,7 @@ final class NotionApi implements AutoCloseable {
     try {
       kit = KitHttp.of(host, a.server());
     } catch (IllegalArgumentException e) {
-      throw new NodeError("The API server of the Notion integration service '" + service + "': " + e.getMessage());
+      throw new Unusable("The API server of the Notion integration service '" + service + "': " + e.getMessage());
     }
     kit.service(SERVICE)
         .secretHeader("Authorization", "Bearer " + token)
@@ -219,7 +219,7 @@ final class NotionApi implements AutoCloseable {
           throw f;
         }
         if (size[0] <= 1) {
-          throw new NodeError(
+          throw new Unusable(
               "A single page cannot be read now: it needs more working memory than the server can give."
                   + " Use a database with fewer or shorter properties, or try again later",
               f);

@@ -196,6 +196,11 @@ public class NotionIn extends PollingTrigger<NotionIn.Config> {
   }
 
   @Override
+  protected Trouble trouble(Throwable e) {
+    return e instanceof Unusable ? Trouble.OPERATOR_MUST_CHANGE : super.trouble(e);
+  }
+
+  @Override
   protected Page poll(Poll<Config> poll) throws Exception {
     TriggerHost<Config> host = poll.host();
     Config c = poll.config();

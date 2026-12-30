@@ -433,17 +433,77 @@ class NotionInTest {
   // ---------------------------------------------------------------- trouble, in words
 
   @Test
-  void aDatabaseNotSharedWithTheIntegrationIsSaidInWordsAndFailsTheTriggerAfterFivePolls() {
+  void aDatabaseNotSharedWithTheIntegrationIsAnAlarmFromTheFirstPollAndKeptTrying() {
     add("a");
     notion.db(FakeNotion.OTHER_DB, "Hidden", "Name", "title");
     try (NodeHarness h = Rounds.started(in(Map.of("database", FakeNotion.OTHER_DB, "start", "every page first")))) {
+      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("404");
+      int asked = queries().size();
+      for (int i = 0; i < 30; i++) {
+        poll(h);
+      }
+      assertThat(queries().size()).isGreaterThan(asked + PollingTrigger.GIVE_UP_AFTER);
+      assertThat(String.join("\n", h.log()))
+          .contains("Notion answered 404 (object_not_found): there is nothing with that id that the integration can see")
+          .doesNotContain("Polling has stopped");
+    }
+  }
+
+  @Test
+  void aForbiddenAnswerKeepsItTryingUntilItIsAllowedAgain() {
+    add("a");
+    minute();
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      minute();
+      add("b");
+      for (int i = 0; i < 7; i++) { // more than the five that end a refused sign-in
+        notion.failNext(FakeNotion.Reply.error(403, "restricted_resource", "Insufficient permissions"));
+      }
+      poll(h);
+      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("403");
+      for (int i = 0; i < 20 && h.alarm() != null; i++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("b");
+      assertThat(String.join("\n", h.log())).doesNotContain("Polling has stopped");
+    }
+  }
+
+  @Test
+  void aRefusedTokenIsTriedFiveTimesAndNoMore() {
+    add("a");
+    String wrong = "ntn_WRONGWRONGWRONG0123456789wrongwrongwrongwrong";
+    try (NodeHarness h = Rounds.started(NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "database", FakeNotion.DB)).service("acct", new NotionAccount(wrong, notion.base(), null)))) {
       for (int i = 0; i < 12; i++) {
         poll(h);
       }
-      assertThat(String.join("\n", h.log()))
-          .contains("Notion answered 404 (object_not_found): there is nothing with that id that the integration can see")
-          .contains("failed 5 times in a row")
-          .contains("Polling has stopped");
+      assertThat(notion.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // no sign-in after the fifth
+      assertThat(h.alarm().text()).contains("Polling has stopped").contains("401");
+    }
+  }
+
+  /**
+   * The node's own errors that only a change of settings ends: unsorted, they would be taken for a
+   * service that answers "not now", and the alarm would not say that somebody has to act.
+   */
+  @Test
+  void whatCannotBeUsedAsItIsSetAsksForAnOperatorsChange() {
+    var soft = new org.assertj.core.api.SoftAssertions();
+    asksForAChange(soft, "Choose a Notion integration service", in(Map.of("account", "")));
+    asksForAChange(soft, "There is no Notion integration service named", in(Map.of("account", "nobody")));
+    asksForAChange(soft, "has no integration token", in(Map.of()).service("acct", new NotionAccount("", notion.base(), null)));
+    asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new NotionAccount("ntn two words", notion.base(), null)));
+    asksForAChange(soft, "The API server of the Notion integration service", in(Map.of()).service("acct", new NotionAccount(FakeNotion.TOKEN, "ftp://example.org", null)));
+    asksForAChange(soft, "There is no database", in(Map.of("database", "")));
+    asksForAChange(soft, "is not a database id", in(Map.of("database", "not an id")));
+    soft.assertAll();
+  }
+
+  private static void asksForAChange(
+      org.assertj.core.api.SoftAssertions soft, String said, NodeHarness.Builder node) {
+    try (NodeHarness h = Rounds.started(node)) {
+      soft.assertThat(h.awaitAlarm().text()).as(said).contains("needs a change by an operator").contains(said);
     }
   }
 

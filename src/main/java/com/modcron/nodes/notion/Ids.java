@@ -21,7 +21,7 @@ final class Ids {
   static String of(String given, String what) throws NodeError {
     String s = given == null ? "" : given.strip();
     if (s.isEmpty()) {
-      throw new NodeError("There is no " + what + ": give its id or its address");
+      throw new Unusable("There is no " + what + ": give its id or its address");
     }
     if (DASHED.matcher(s).matches()) {
       return s.toLowerCase();
@@ -45,7 +45,7 @@ final class Ids {
         return dash(bare.substring(bare.length() - 32).toLowerCase());
       }
     }
-    throw new NodeError(
+    throw new Unusable(
         "'"
             + Support.cut(s, 60)
             + "' is not a "

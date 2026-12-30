@@ -57,4 +57,37 @@ class SingleAnswerTooLargeTest {
       server.stop(0);
     }
   }
+
+  @Test
+  void aSinglePageTooLargeToReadAsksForAChangeInTheTrigger() throws Exception {
+    HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    server.createContext("/v1/users/me", x -> {
+      byte[] me = "{\"id\":\"u\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+      x.getResponseHeaders().add("Content-Type", "application/json");
+      x.sendResponseHeaders(200, me.length);
+      x.getResponseBody().write(me);
+      x.close();
+    });
+    server.createContext("/", x -> {
+      x.getResponseHeaders().add("Content-Type", "application/json");
+      x.sendResponseHeaders(200, 3_000_000_000L);
+      try {
+        x.getResponseBody().write('{');
+        x.getResponseBody().flush();
+        Thread.sleep(50);
+      } catch (Exception e) {
+        // the client gave up
+      }
+      x.close();
+    });
+    server.start();
+    try {
+      var account = new NotionAccount(FakeNotion.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort(), null);
+      try (NodeHarness h = Rounds.started(NodeHarness.of(NotionIn.class).config(Map.of("account", "acct", "database", FakeNotion.DB)).service("acct", account))) {
+        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("A single page cannot be read now");
+      }
+    } finally {
+      server.stop(0);
+    }
+  }
 }
