@@ -28,7 +28,7 @@ public record NotionAccount(
                 "The integration's internal token (it starts with ntn_ or secret_). Make an integration at"
                     + " notion.so/profile/integrations and copy its token. Kept in the server's encrypted secrets file; never"
                     + " shown again, never written to a log line, an error or a Modcron message. A new token"
-                    + " is used from the next poll or Modcron message on, with no reset (a trigger that has stopped after 5 refused sign-ins needs a reset).")
+                    + " is used from the next poll or Modcron message on, with no reset (also by a trigger that had stopped because the old one was refused).")
         String token,
     @Field(
             label = "API server",

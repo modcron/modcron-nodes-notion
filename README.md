@@ -22,7 +22,7 @@ Make an **internal integration** at [notion.so/profile/integrations](https://www
 
 | Field | Meaning |
 |---|---|
-| Integration token | `ntn_…` or `secret_…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or Modcron message on, with no reset (a trigger that has stopped after 5 refused sign-ins needs a reset). |
+| Integration token | `ntn_…` or `secret_…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or Modcron message on, with no reset (also by a trigger that had stopped because the old one was refused). |
 | API server | `https://api.notion.com` unless something stands in front of it |
 | API version | the `Notion-Version` the calls ask for, `2022-06-28` |
 
@@ -53,7 +53,7 @@ One Modcron message per page that is **new or edited**, found by polling (Notion
 - **Cost.** A quiet database costs one request a poll. Each poll re-reads the last 2 minutes of edits before the news.
 - A page made and edited between two polls is `created`.
 - If the database is changed, the node reads as on a first run.
-- A trigger has no error output, so it says what is wrong in the node's alarm. While Notion cannot be reached or answers "not now", it keeps trying: at most a minute after the last try, or at most 15 minutes for "not now". When Notion refuses what the node asks for (403, 404, a database that is not shared with the integration, say) or a setting cannot be used, it keeps trying at most every 5 minutes until that is put right. A longer interval of the node wins over these times. Only a refused token (401) makes it give up: after 5 refused sign-ins it stops polling, with its alarm raised, because trying again can do harm. The node still shows as Enabled then: Enabled with this alarm means stopped. Put the token right, then reset the node. A deploy that changes the node, an enable, a server restart or an update of the plugin starts it again too: while the token is still refused, each costs 5 more tries. Triggered by hand, it looks at once.
+- A trigger has no error output, so it says what is wrong in the node's alarm. While Notion cannot be reached or answers "not now", it keeps trying: at most a minute after the last try, or at most 15 minutes for "not now". When Notion refuses what the node asks for (403, 404, a database that is not shared with the integration, say) or a setting cannot be used, it keeps trying at most every 5 minutes until that is put right. A longer interval of the node wins over these times. Only a refused token (401) can make it stop asking. While the same token is refused it tries less often, and after at least 5 refused sign-ins over a time that grows with the node's interval (about 22 minutes at 60 seconds) it stops, with its alarm raised, because trying again can do harm. With an interval of 150 seconds or more it does not stop: it tries at each interval. The node still shows as Enabled when it has stopped. Put the token right: the node sees the change at its next look and goes on by itself, with no reset. A reset of the node, a deploy that changes it, an enable, a server restart or an update of the plugin starts it again too: while the token is still refused, it counts from the start. Triggered by hand, it looks at once.
 
 ## Notion (operations)
 
