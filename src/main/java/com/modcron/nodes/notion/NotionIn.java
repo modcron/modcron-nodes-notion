@@ -197,6 +197,17 @@ public class NotionIn extends PollingTrigger<NotionIn.Config> {
     return body;
   }
 
+  // what the next poll signs in with: current() makes a new client when these settings differ
+  @Override
+  protected Record signsInWith(TriggerHost<Config> host) throws Exception {
+    return NotionApi.settings(host, host.config().account());
+  }
+
+  @Override
+  protected String credentialName(Config c) {
+    return "integration token";
+  }
+
   @Override
   protected Trouble trouble(Throwable e) {
     return e instanceof Unusable ? Trouble.OPERATOR_MUST_CHANGE : super.trouble(e);

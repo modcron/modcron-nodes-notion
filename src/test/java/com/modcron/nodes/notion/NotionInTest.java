@@ -445,7 +445,7 @@ class NotionInTest {
       assertThat(queries().size()).isGreaterThan(asked + PollingTrigger.GIVE_UP_AFTER);
       assertThat(String.join("\n", h.log()))
           .contains("Notion answered 404 (object_not_found): there is nothing with that id that the integration can see")
-          .doesNotContain("Polling has stopped");
+          .doesNotContain("before the trigger stops polling");
     }
   }
 
@@ -466,20 +466,49 @@ class NotionInTest {
       }
       assertThat(h.alarm()).isNull();
       assertThat(names(h)).containsExactly("b");
-      assertThat(String.join("\n", h.log())).doesNotContain("Polling has stopped");
+      assertThat(String.join("\n", h.log())).doesNotContain("before the trigger stops polling");
     }
   }
 
   @Test
-  void aRefusedTokenIsTriedFiveTimesAndNoMore() {
+  void aRefusedTokenIsTriedFiveTimesOverTheSpanAndNoMoreUntilItIsPutRight() {
     add("a");
     String wrong = "ntn_WRONGWRONGWRONG0123456789wrongwrongwrongwrong";
-    try (NodeHarness h = Rounds.started(NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "database", FakeNotion.DB)).service("acct", new NotionAccount(wrong, notion.base(), null)))) {
-      for (int i = 0; i < 12; i++) {
+    NodeHarness.Builder account = NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "database", FakeNotion.DB, "start", "every page first")).service("acct", new NotionAccount(wrong, notion.base(), null));
+    try (NodeHarness h = Rounds.started(account)) {
+      for (int i = 0; i < 16; i++) {
         poll(h);
       }
-      assertThat(notion.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // no sign-in after the fifth
-      assertThat(h.alarm().text()).contains("Polling has stopped").contains("401");
+      assertThat(notion.seen).hasSizeLessThan(PollingTrigger.GIVE_UP_AFTER); // the tries are spread
+      for (int i = 0; i < 24; i++) {
+        poll(h);
+      }
+      assertThat(notion.seen).hasSize(PollingTrigger.GIVE_UP_AFTER);
+      for (int i = 0; i < 30; i++) {
+        poll(h);
+      }
+      assertThat(notion.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // the same token is not sent again
+      assertThat(h.alarm().text()).contains("refused the sign-in 5 times").contains("goes on by itself").contains("401");
+      account.service("acct", new NotionAccount(FakeNotion.TOKEN, notion.base(), null)); // secrets are read live
+      poll(h);
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("a");
+    }
+  }
+
+  @Test
+  void aTokenPutRightBetweenTwoTriesIsUsedAtTheNextTick() {
+    add("a");
+    NodeHarness.Builder account = NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "database", FakeNotion.DB, "start", "every page first")).service("acct", new NotionAccount("ntn_WRONGWRONGWRONG0123456789wrongwrongwrongwrong", notion.base(), null));
+    try (NodeHarness h = Rounds.started(account)) {
+      for (int i = 0; i < 4; i++) {
+        poll(h);
+      }
+      assertThat(notion.seen).hasSize(2);
+      account.service("acct", new NotionAccount(FakeNotion.TOKEN, notion.base(), null));
+      poll(h);
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("a");
     }
   }
 
