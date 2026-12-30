@@ -22,9 +22,9 @@ class SingleAnswerTooLargeTest {
   }
 
   @Test
-  void anAnswerOverTenMegabytesIsRefusedInWords() throws Exception {
+  void anAnswerOverTheStopIsRefusedInWords() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    server.createContext("/", x -> elevenMegabytes(x, "{\"object\":\"list\",\"has_more\":false,\"results\":[{\"object\":\"page\",\"id\":\"22222222-2222-4222-8222-222222222222\",\"created_time\":\"2026-01-01T00:00:00.000Z\",\"last_edited_time\":\"2026-01-01T00:00:00.000Z\",\"properties\":{},\"url\":\"", "\"}]}"));
+    server.createContext("/", x -> overTheStop(x, "{\"object\":\"list\",\"has_more\":false,\"results\":[{\"object\":\"page\",\"id\":\"22222222-2222-4222-8222-222222222222\",\"created_time\":\"2026-01-01T00:00:00.000Z\",\"last_edited_time\":\"2026-01-01T00:00:00.000Z\",\"properties\":{},\"url\":\"", "\"}]}"));
     server.start();
     try {
       var account = new NotionAccount(FakeNotion.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort(), null);
@@ -36,7 +36,7 @@ class SingleAnswerTooLargeTest {
         h.send("{}");
         String what = h.nextError().error().what();
         assertThat(what)
-            .contains("A single page cannot be read. The answer from Notion is larger than 10 MB")
+            .contains("A single page cannot be read. The answer from Notion is larger than " + (NotionApi.ANSWER_STOP_BYTES >> 20) + " MB")
             .contains("Use a database with fewer or shorter properties");
       }
     } finally {
@@ -54,7 +54,7 @@ class SingleAnswerTooLargeTest {
       x.getResponseBody().write(me);
       x.close();
     });
-    server.createContext("/", x -> elevenMegabytes(x, "{\"object\":\"list\",\"has_more\":false,\"results\":[{\"object\":\"page\",\"id\":\"22222222-2222-4222-8222-222222222222\",\"created_time\":\"2026-01-01T00:00:00.000Z\",\"last_edited_time\":\"2026-01-01T00:00:00.000Z\",\"properties\":{},\"url\":\"", "\"}]}"));
+    server.createContext("/", x -> overTheStop(x, "{\"object\":\"list\",\"has_more\":false,\"results\":[{\"object\":\"page\",\"id\":\"22222222-2222-4222-8222-222222222222\",\"created_time\":\"2026-01-01T00:00:00.000Z\",\"last_edited_time\":\"2026-01-01T00:00:00.000Z\",\"properties\":{},\"url\":\"", "\"}]}"));
     server.start();
     try {
       var account = new NotionAccount(FakeNotion.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort(), null);
@@ -66,15 +66,15 @@ class SingleAnswerTooLargeTest {
     }
   }
 
-  /** A well-formed answer of 11 MB whose length is not said, so only counting it can refuse it. */
-  private static void elevenMegabytes(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
+  /** A well-formed answer one MB over the stop, whose length is not said, so only counting it can refuse it. */
+  private static void overTheStop(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
     x.getResponseHeaders().add("Content-Type", "application/json");
     x.sendResponseHeaders(200, 0);
     try (var out = x.getResponseBody()) {
       out.write(head.getBytes(java.nio.charset.StandardCharsets.UTF_8));
       byte[] text = new byte[1 << 20];
       java.util.Arrays.fill(text, (byte) 'x');
-      for (int i = 0; i < 11; i++) {
+      for (int i = 0; i <= NotionApi.ANSWER_STOP_BYTES >> 20; i++) {
         out.write(text);
       }
       out.write(tail.getBytes(java.nio.charset.StandardCharsets.UTF_8));

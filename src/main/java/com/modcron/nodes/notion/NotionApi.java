@@ -29,6 +29,12 @@ import tools.jackson.databind.node.ObjectNode;
  * simulated node tries once.
  */
 final class NotionApi implements AutoCloseable {
+
+  /**
+   * The most bytes of one answer that are read. The kit reads as far as working memory allows, and an
+   * answer that is one long text can end the server well before that, so the stop is the node's own.
+   */
+  static final long ANSWER_STOP_BYTES = 10L * 1024 * 1024;
   /** The service's name in errors and log lines. */
   static final String SERVICE = "Notion";
 
@@ -125,8 +131,7 @@ final class NotionApi implements AutoCloseable {
         .secret(token)
         .maxTries(tries)
         .errorWords(Words::of)
-        // the kit reads as far as working memory allows, and one long text can end the server
-        .answerCap(KitHttp.DEFAULT_ANSWER_CAP);
+        .answerCap(ANSWER_STOP_BYTES);
     if (waits != null) {
       kit.waits(waits);
     }
@@ -222,7 +227,7 @@ final class NotionApi implements AutoCloseable {
         }
         if (size[0] <= 1) {
           throw new Unusable(
-              "A single page cannot be read. " + f.getMessage() + ". Use a database with fewer or shorter properties",
+              "A single page cannot be read. " + f.getMessage() + ". Use a database with fewer or shorter properties.",
               f);
         }
         size[0] = Math.max(1, size[0] / 2);
