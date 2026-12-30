@@ -36,7 +36,7 @@ class SingleAnswerTooLargeTest {
         h.send("{}");
         String what = h.nextError().error().what();
         assertThat(what)
-            .contains("A single page cannot be read. The answer from Notion is larger than " + (NotionApi.ANSWER_STOP_BYTES >> 20) + " MB")
+            .contains("a single page cannot be read. The answer from Notion is larger than " + (NotionApi.ANSWER_STOP_BYTES >> 20) + " MB")
             .contains("Use a database with fewer or shorter properties");
       }
     } finally {
@@ -59,7 +59,7 @@ class SingleAnswerTooLargeTest {
     try {
       var account = new NotionAccount(FakeNotion.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort(), null);
       try (NodeHarness h = Rounds.started(NodeHarness.of(NotionIn.class).config(Map.of("account", "acct", "database", FakeNotion.DB)).service("acct", account))) {
-        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("A single page cannot be read");
+        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("a single page cannot be read");
       }
     } finally {
       server.stop(0);

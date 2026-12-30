@@ -115,9 +115,9 @@ final class NotionApi implements AutoCloseable {
     if (token.chars().anyMatch(c -> c <= ' ' || c == 127)) {
       // never the token itself, nor a part of it
       throw new Unusable(
-          "The integration token of the Notion integration service '"
+          "Paste the token alone: the token of service '"
               + service
-              + "' has a space or a control character in it: paste the token alone");
+              + "' has a space or a control character in it");
     }
     KitHttp.Builder kit;
     try {
@@ -227,7 +227,7 @@ final class NotionApi implements AutoCloseable {
         }
         if (size[0] <= 1) {
           throw new Unusable(
-              "A single page cannot be read. " + f.getMessage() + ". Use a database with fewer or shorter properties.",
+              "Use a database with fewer or shorter properties: a single page cannot be read. " + f.getMessage(),
               f);
         }
         size[0] = Math.max(1, size[0] / 2);
