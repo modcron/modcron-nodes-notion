@@ -149,11 +149,6 @@ public class NotionIn extends PollingTrigger<NotionIn.Config> {
   }
 
   @Override
-  protected void started(TriggerHost<Config> host) throws Exception {
-    api = NotionApi.of(host, host.config().account(), waits());
-  }
-
-  @Override
   protected void stopping(TriggerHost<Config> host) {
     NotionApi a = api;
     if (a != null) {
@@ -211,6 +206,7 @@ public class NotionIn extends PollingTrigger<NotionIn.Config> {
   protected Page poll(Poll<Config> poll) throws Exception {
     TriggerHost<Config> host = poll.host();
     Config c = poll.config();
+    // made here and not at start: an account that cannot be used must not fail the start
     NotionApi a = NotionApi.current(api, host, c.account(), waits());
     if (a != api) {
       api = a; // the service's token or server changed: asked again who the token is
