@@ -37,7 +37,7 @@ class SingleAnswerTooLargeTest {
         String what = h.nextError().error().what();
         assertThat(what)
             .contains("a single page cannot be read. The answer from Notion is larger than " + (NotionApi.ANSWER_STOP_BYTES >> 20) + " MB")
-            .contains("Use a database with fewer or shorter properties");
+            .contains("Use a database with fewer or shorter properties: a single page cannot be read");
       }
     } finally {
       server.stop(0);

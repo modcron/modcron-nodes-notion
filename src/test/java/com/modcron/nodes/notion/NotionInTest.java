@@ -520,7 +520,7 @@ class NotionInTest {
   void whatCannotBeUsedAsItIsSetAsksForAnOperatorsChange() {
     var soft = new org.assertj.core.api.SoftAssertions();
     asksForAChange(soft, "has no integration token", in(Map.of()).service("acct", new NotionAccount("", notion.base(), null)));
-    asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new NotionAccount("ntn two words", notion.base(), null)));
+    asksForAChange(soft, "Paste the token alone: the token of the service 'acct' has a space or a control character", in(Map.of()).service("acct", new NotionAccount("ntn two words", notion.base(), null)));
     asksForAChange(soft, "The API server of the Notion integration service", in(Map.of()).service("acct", new NotionAccount(FakeNotion.TOKEN, "ftp://example.org", null)));
     soft.assertAll();
   }
