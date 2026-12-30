@@ -16,3 +16,11 @@ quietly); a key of our own in a property (it needs a property in every database)
 
 **Consequences:** A lost answer is an error, not a duplicate. A flow that must make sure retries on its own terms, from the
 error output, after looking at the page. A query's own retry is the plugin's, not the kit's.
+
+**Note 30 Dec 2026:** between two requests of one message the node keeps in its node context, by message id, how many blocks
+were sent and to which page: a server stop, a deploy or a plugin update that falls in the wait there puts the message back
+into the inbox, and the node, handling it again, refuses it in words instead of sending the blocks a second time. Rejected:
+going on with the rest, as the result would need every earlier answer kept in the context. This does not hold for a server
+that is killed before it saved the context, or for a context that is full: the blocks may then be sent again. After a killed server or a
+crash the count kept can be too low, as it holds what was done before the request under way and context is saved only from
+time to time: the error says to look at the page first.

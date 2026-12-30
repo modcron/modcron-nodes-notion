@@ -394,6 +394,26 @@ public class Notion implements ProcessNode<Notion.Config> {
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
+    // before any field is read: whatever a deploy has changed since, those blocks have been sent
+    SentSoFar.refuseIfCut(host, in);
+    boolean saidByTheMessage = false;
+    try {
+      Outputs out = handle(in, host);
+      saidByTheMessage = true;
+      return out;
+    } catch (NodeError | Overloaded e) {
+      saidByTheMessage = true;
+      SentSoFar.forget(host, in); // the message leaves by the error output, in words of its own
+      throw e;
+    } finally {
+      if (!saidByTheMessage) {
+        SentSoFar.log(host, in);
+      }
+    }
+    // anything else thrown (the engine ending a wait, a crash it may retry) keeps what was sent
+  }
+
+  private Outputs handle(Message in, NodeHost<Config> host) throws Exception {
     Config c = host.config();
     String op = Support.blank(c.operation()) ? QUERY : c.operation();
     // A token changed on the running service (a secret: no deploy, so no restart) is used from this
@@ -591,6 +611,7 @@ public class Notion implements ProcessNode<Notion.Config> {
     try (MemoryLease lease = host.memory().reserve(1_048_576 + sized(blocks, c) * 2, GROW_WAIT)) {
       made = a.createPage(body);
       for (int i = NotionApi.PAGE; i < blocks.size(); i += NotionApi.PAGE) {
+        SentSoFar.keep(host, in, made.path("id").asString(), true, i, blocks.size());
         List<JsonNode> batch = blocks.subList(i, Math.min(blocks.size(), i + NotionApi.PAGE));
         ObjectNode more = Support.F.objectNode();
         more.putArray("children").addAll(batch);
@@ -615,6 +636,7 @@ public class Notion implements ProcessNode<Notion.Config> {
         }
       }
     }
+    SentSoFar.forget(host, in);
     return Support.write(in, c.resultPath(), Props.page(made, simple));
   }
 
@@ -681,6 +703,9 @@ public class Notion implements ProcessNode<Notion.Config> {
         List<JsonNode> batch = blocks.subList(i, Math.min(blocks.size(), i + NotionApi.PAGE));
         ObjectNode body = Support.F.objectNode();
         body.putArray("children").addAll(batch);
+        if (i > 0) {
+          SentSoFar.keep(host, in, id, false, i, blocks.size());
+        }
         try {
           // Room for what this request will keep is asked for BEFORE it is sent, so that a refusal always
           // means the request was not sent (never that one went and its words say it did not).
@@ -717,6 +742,7 @@ public class Notion implements ProcessNode<Notion.Config> {
         }
       }
     }
+    SentSoFar.forget(host, in);
     ObjectNode result = Support.F.objectNode();
     result.set("blocks", made);
     result.put("count", blocks.size());
