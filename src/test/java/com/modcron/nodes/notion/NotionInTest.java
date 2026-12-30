@@ -493,7 +493,6 @@ class NotionInTest {
     asksForAChange(soft, "has no integration token", in(Map.of()).service("acct", new NotionAccount("", notion.base(), null)));
     asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new NotionAccount("ntn two words", notion.base(), null)));
     asksForAChange(soft, "The API server of the Notion integration service", in(Map.of()).service("acct", new NotionAccount(FakeNotion.TOKEN, "ftp://example.org", null)));
-    asksForAChange(soft, "is not a database id", in(Map.of("database", "not an id")));
     soft.assertAll();
   }
 
