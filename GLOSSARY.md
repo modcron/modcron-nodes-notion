@@ -2,7 +2,7 @@
 
 The words the Notion plugin uses in its code, help texts, errors and docs. Modcron's own words (node, trigger, flow,
 service, alarm, simulated, working memory) mean what the Modcron Node API says they mean. The plugin kit's words (saved
-place, outage, refused sign-in, stuck, no resend once sent, answer cap, try) mean what the [plugin kit's
+place, outage, refused sign-in, operator must change something, no resend once sent, answer cap, try) mean what the [plugin kit's
 glossary](https://github.com/modcron/modcron-plugin-kit/blob/main/GLOSSARY.md) says.
 
 **Archive** — Moving a page to the trash (`archived: true`). Notion has no way to delete a page through its API. _Avoid_:
