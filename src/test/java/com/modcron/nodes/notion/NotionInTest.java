@@ -489,6 +489,7 @@ class NotionInTest {
       }
       assertThat(notion.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // the same token is not sent again
       assertThat(h.alarm().text()).contains("refused the sign-in 5 times").contains("goes on by itself").contains("401");
+      assertThat(h.alarm().text()).contains("Correct the integration token in Settings");
       account.service("acct", new NotionAccount(FakeNotion.TOKEN, notion.base(), null)); // secrets are read live
       poll(h);
       assertThat(h.alarm()).isNull();
