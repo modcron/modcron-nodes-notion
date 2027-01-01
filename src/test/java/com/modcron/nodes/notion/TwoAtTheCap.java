@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The cap test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest server:
+ * The cap test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small server:
  * two queries at once, each over a database of just under the node's result cap ({@link
  * Notion#RESULT_CHARS} of text, so within what a node may hold), in a real engine with working
  * memory sized as a server sizes it ({@link SmallServer}).

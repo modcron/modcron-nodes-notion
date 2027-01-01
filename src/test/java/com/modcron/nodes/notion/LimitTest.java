@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The limit test: on the smallest server (a 128 MB heap, working memory as a server sizes it),
+ * The limit test: on a small server (a 128 MB heap, working memory as a server sizes it),
  * three at once, Notion In reading 10,000 pages, a query refused for its size and a query within
  * it, end in a result or a refusal in words, never an exit.
  */
