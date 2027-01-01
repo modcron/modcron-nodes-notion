@@ -163,7 +163,7 @@ final class NotionApi implements AutoCloseable {
     return http.scrub(text);
   }
 
-  // ---------------------------------------------------------------- calls
+  // calls
 
   /** Notion's account check: the bot user the token belongs to (needs no capability). */
   JsonNode whoami() throws NodeError {

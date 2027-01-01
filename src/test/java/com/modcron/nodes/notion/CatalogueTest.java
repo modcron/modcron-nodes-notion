@@ -109,7 +109,7 @@ class CatalogueTest {
     }
   }
 
-  // ---------------------------------------------------------------- draft checks
+  // draft checks
 
   static List<Problem> problems(Map<String, ?> config) {
     return new Notion().validate(Configs.build(Notion.Config.class, config), null);

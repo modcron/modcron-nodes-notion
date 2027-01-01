@@ -158,7 +158,7 @@ final class FakeNotion implements AutoCloseable {
     return new NotionAccount(TOKEN, base(), null);
   }
 
-  // ---------------------------------------------------------------- building the data
+  // building the data
 
   /** A database with these properties: name/type pairs, the first of type title. */
   synchronized Db db(String id, String title, String... namesAndTypes) {
@@ -278,7 +278,7 @@ final class FakeNotion implements AutoCloseable {
     return most;
   }
 
-  // ---------------------------------------------------------------- the server
+  // the server
 
   private void serve(HttpExchange x) throws IOException {
     byte[] body = x.getRequestBody().readAllBytes();
@@ -441,7 +441,7 @@ final class FakeNotion implements AutoCloseable {
     return b;
   }
 
-  // ---------------------------------------------------------------- shapes
+  // shapes
 
   /** A page as Notion gives it. */
   synchronized ObjectNode pageJson(Pg pg) {
@@ -491,7 +491,7 @@ final class FakeNotion implements AutoCloseable {
     return o;
   }
 
-  // ---------------------------------------------------------------- query
+  // query
 
   private static String titleOf(Pg p) {
     for (Map.Entry<String, String> t : p.db.types.entrySet()) {
@@ -669,7 +669,7 @@ final class FakeNotion implements AutoCloseable {
     };
   }
 
-  // ---------------------------------------------------------------- search
+  // search
 
   private Reply search(Seen s) {
     JsonNode body = s.json();
@@ -716,7 +716,7 @@ final class FakeNotion implements AutoCloseable {
     return Reply.json(200, o);
   }
 
-  // ---------------------------------------------------------------- writing
+  // writing
 
   /** Stores the properties given in Notion's form; a refusal as Notion words it, or null. */
   private Reply store(Pg pg, JsonNode props) {

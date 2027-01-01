@@ -65,7 +65,7 @@ class NotionTest {
     return notion.requests("POST").stream().filter(s -> s.path().endsWith("/query")).toList();
   }
 
-  // ---------------------------------------------------------------- query
+  // query
 
   @Test
   void aQueryFollowsNotionsPagesUpToTheLimit() {
@@ -169,7 +169,7 @@ class NotionTest {
     }
   }
 
-  // ---------------------------------------------------------------- get
+  // get
 
   @Test
   void aPageIsGotByItsIdOrAddress() {
@@ -198,7 +198,7 @@ class NotionTest {
     }
   }
 
-  // ---------------------------------------------------------------- create
+  // create
 
   @Test
   void aPageIsCreatedFromSimpleValuesByTheDatabasesTypes() {
@@ -296,7 +296,7 @@ class NotionTest {
     }
   }
 
-  // ---------------------------------------------------------------- update, archive
+  // update, archive
 
   @Test
   void anUpdateChangesOnlyThePropertiesGivenAndAnEmptyValueClears() {
@@ -339,7 +339,7 @@ class NotionTest {
     }
   }
 
-  // ---------------------------------------------------------------- append
+  // append
 
   @Test
   void textsAndBlocksAreAppendedAHundredToARequest() {
@@ -407,7 +407,7 @@ class NotionTest {
     }
   }
 
-  // ---------------------------------------------------------------- search
+  // search
 
   @Test
   void aSearchFindsPagesOrDatabasesByTitleAndOrder() {
@@ -438,7 +438,7 @@ class NotionTest {
     }
   }
 
-  // ---------------------------------------------------------------- trouble
+  // trouble
 
   @Test
   void aTokenNotionRefusesRaisesTheAlarmAndIsNeverInAnError() {
@@ -577,7 +577,7 @@ class NotionTest {
     }
   }
 
-  // ---------------------------------------------------------------- simulate
+  // simulate
 
   @Test
   void simulatedNothingIsChangedAndAReadIsMade() {

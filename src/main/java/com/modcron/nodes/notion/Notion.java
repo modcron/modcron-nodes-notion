@@ -449,7 +449,7 @@ public class Notion implements ProcessNode<Notion.Config> {
     return Ids.of(Support.required(c.page(), in, "page"), "page");
   }
 
-  // ---------------------------------------------------------------- reading
+  // reading
 
   private Message query(Message in, NodeHost<Config> host, NotionApi a, boolean simple) throws Exception {
     Config c = host.config();
@@ -583,7 +583,7 @@ public class Notion implements ProcessNode<Notion.Config> {
     return Support.write(in, c.resultPath(), result);
   }
 
-  // ---------------------------------------------------------------- writing
+  // writing
 
   private Message create(Message in, NodeHost<Config> host, NotionApi a, boolean simple) throws Exception {
     Config c = host.config();
@@ -778,7 +778,7 @@ public class Notion implements ProcessNode<Notion.Config> {
     return p;
   }
 
-  // ---------------------------------------------------------------- what the Modcron message holds
+  // what the Modcron message holds
 
   /** The blocks at a path: one text or block, or a list of them, checked. */
   private static List<JsonNode> blocks(Message in, String path) throws NodeError {

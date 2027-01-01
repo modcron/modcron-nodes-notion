@@ -73,7 +73,7 @@ class NotionInTest {
     return notion.requests("POST").stream().filter(s -> s.path().endsWith("/query")).toList();
   }
 
-  // ---------------------------------------------------------------- what it sends
+  // what it sends
 
   @Test
   void itSendsNothingThatIsAlreadyThereThenWhatIsNewAndWhatWasEdited() {
@@ -262,7 +262,7 @@ class NotionInTest {
     }
   }
 
-  // ---------------------------------------------------------------- no repeat, no loss
+  // no repeat, no loss
 
   @Test
   void aRestartLosesAndRepeatsNothing() {
@@ -430,7 +430,7 @@ class NotionInTest {
     }
   }
 
-  // ---------------------------------------------------------------- trouble, in words
+  // trouble, in words
 
   @Test
   void aDatabaseNotSharedWithTheIntegrationIsAnAlarmFromTheFirstPollAndKeptTrying() {

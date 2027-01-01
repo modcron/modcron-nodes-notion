@@ -33,7 +33,7 @@ final class Props {
           "phone_number", "relation", "people", "files", "formula", "rollup", "created_time", "created_by",
           "last_edited_time", "last_edited_by", "unique_id", "verification", "button");
 
-  // ---------------------------------------------------------------- reading
+  // reading
 
   /** The text of a rich text array (or title). */
   static String plain(JsonNode richText) {
@@ -228,7 +228,7 @@ final class Props {
     return n.toString();
   }
 
-  // ---------------------------------------------------------------- writing
+  // writing
 
   /** The type of each property by name, from a database's or a page's {@code properties}. */
   static Map<String, String> types(JsonNode properties) {
